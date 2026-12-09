@@ -1,0 +1,22 @@
+Lewis, P., et al. "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks." NeurIPS (2020).
+	arXiv:2005.11401
+Yao, S., et al. "ReAct: Synergizing Reasoning and Acting in Language Models." ICLR (2023).
+	arXiv:2210.03629
+Radford, A., et al. "Learning Transferable Visual Models From Natural Language Supervision." ICML (2021)
+	arXiv:2103.00020
+Li, J., et al. "BLIP-2: Bootstrapping Language-Image Pre-training with Frozen Image Encoders and Large Language Models." ICML (2023)
+	arXiv:2301.12597
+Fu, T.-J., et al. "DOC2PPT: Automatic Presentation Slides Generation from Scientific Documents." AAAI (2022).
+	arXiv:2101.11796
+Zheng, H., et al. "PPTAgent: Generating and Evaluating Presentations Beyond Text-to-Slides." EMNLP (2025).
+	arXiv:2501.03936
+Ge, J., et al. "AutoPresent: Designing Structured Visuals from Scratch." CVPR (2025).
+	arXiv:2501.00912
+Tang, W., et al. "SlideCoder: Layout-aware RAG-enhanced Hierarchical Slide Generation from Design." EMNLP (2025).
+	arXiv:2506.07964
+Pang, W., et al. "Paper2Poster: Towards Multimodal Poster Automation from Scientific Papers." NeurIPS Datasets and Benchmarks (2025).
+	arXiv:2505.21497
+Si, C., et al. "Design2Code: Benchmarking Multimodal Code Generation for Automated Front-End Engineering." NAACL (2025).
+	arXiv:2403.03163
+Brooke, J. "SUS: A 'Quick and Dirty' Usability Scale." Usability Evaluation in Industry, 189-194 (1996).
+El Hattab, H. "Reveal.js: The HTML Presentation Framework." https://revealjs.com/ (2024)

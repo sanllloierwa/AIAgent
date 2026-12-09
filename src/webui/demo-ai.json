@@ -1,0 +1,210 @@
+{
+  "id": "demo-ai",
+  "title": "人工智能发展史：从神话到智能机器",
+  "subtitle": "一次关于想象力、算法与算力的旅程",
+  "requirement": "给大一学生讲人工智能发展史，偏故事化",
+  "theme": "night",
+  "theme_name": "深色科技",
+  "tokens": {
+    "name": "深色科技",
+    "bg": "#0f172a",
+    "fg": "#e5edf7",
+    "primary": "#38bdf8",
+    "accent": "#f59e0b",
+    "muted": "#94a3b8",
+    "font": "Microsoft YaHei, PingFang SC, sans-serif",
+    "description": "深色底、亮蓝强调，适合作品展示与技术分享"
+  },
+  "mode": "demo",
+  "sections": [
+    {
+      "id": "sec-1",
+      "title": "从神话到机器"
+    },
+    {
+      "id": "sec-2",
+      "title": "三次浪潮"
+    },
+    {
+      "id": "sec-3",
+      "title": "今天与未来"
+    }
+  ],
+  "slides": [
+    {
+      "id": "sl-1",
+      "section_id": "sec-1",
+      "title": "人类为什么想要智能机器？",
+      "layout": "bullets",
+      "content": {
+        "bullets": [
+          "从塔罗斯铜巨人到偃师人偶，人类一直在想象“会自己动的东西”。",
+          "这种想象背后是同一个愿望：把一部分劳动与判断交给机器。",
+          "AI 的历史，就是“想象—形式化—工程化”不断循环的历史。"
+        ]
+      },
+      "notes": "用神话开场，降低门槛，引出“智能机器”这个母题。",
+      "status": "ready",
+      "updated_at": "2026-11-20T00:10:30"
+    },
+    {
+      "id": "sl-2",
+      "section_id": "sec-1",
+      "title": "从塔罗斯到图灵机",
+      "layout": "timeline",
+      "content": {
+        "items": [
+          {
+            "year": "公元前 8 世纪",
+            "text": "希腊神话中的塔罗斯铜巨人巡守克里特岛。"
+          },
+          {
+            "year": "公元前 4 世纪",
+            "text": "亚里士多德建立三段论，为机械推理提供形式基础。"
+          },
+          {
+            "year": "1936 年",
+            "text": "图灵提出图灵机，把“计算”变成可执行的抽象。"
+          },
+          {
+            "year": "1950 年",
+            "text": "图灵测试把“机器能否思考”变成可讨论的问题。"
+          }
+        ]
+      },
+      "notes": "时间线只保留四个关键节点，不要逐字念。",
+      "status": "ready",
+      "updated_at": "2026-11-20T00:10:30"
+    },
+    {
+      "id": "sl-3",
+      "section_id": "sec-2",
+      "title": "三次浪潮与两次寒冬",
+      "layout": "stats",
+      "content": {
+        "stats": [
+          {
+            "num": "1956",
+            "label": "达特茅斯会议，AI 学科诞生"
+          },
+          {
+            "num": "2 次",
+            "label": "符号主义与专家系统的寒冬"
+          },
+          {
+            "num": "2012",
+            "label": "AlexNet 开启深度学习时代"
+          }
+        ]
+      },
+      "notes": "用数字把 70 年历史压成三个锚点。",
+      "status": "ready",
+      "updated_at": "2026-11-20T00:10:30"
+    },
+    {
+      "id": "sl-4",
+      "section_id": "sec-2",
+      "title": "深度学习做对了什么？",
+      "layout": "cards",
+      "content": {
+        "cards": [
+          {
+            "head": "表示学习",
+            "text": "不再手写规则，让模型从数据中学习分层特征。"
+          },
+          {
+            "head": "算力",
+            "text": "GPU 把神经网络的训练时间从数月缩短到数天。"
+          },
+          {
+            "head": "数据",
+            "text": "互联网提供了前所未有的标注与无标注语料。"
+          }
+        ]
+      },
+      "notes": "强调三件事同时发生，而不是单一技术的胜利。",
+      "status": "ready",
+      "updated_at": "2026-11-20T00:10:30"
+    },
+    {
+      "id": "sl-5",
+      "section_id": "sec-2",
+      "title": "大模型时代的规模跃迁",
+      "layout": "stats",
+      "content": {
+        "stats": [
+          {
+            "num": "1750 亿",
+            "label": "GPT-3 的参数规模"
+          },
+          {
+            "num": "1 亿",
+            "label": "ChatGPT 两个月用户数"
+          },
+          {
+            "num": "多模态",
+            "label": "文本、图像、语音开始进入同一模型"
+          }
+        ]
+      },
+      "notes": "规模不是唯一答案，但它是这一轮浪潮的显著特征。",
+      "status": "ready",
+      "updated_at": "2026-11-20T00:10:30"
+    },
+    {
+      "id": "sl-6",
+      "section_id": "sec-3",
+      "title": "今天的 AI 能做什么、不能做什么",
+      "layout": "two_col",
+      "content": {
+        "left_head": "已经能做",
+        "left": [
+          "写作、总结与翻译",
+          "代码生成与调试",
+          "图像识别与生成"
+        ],
+        "right_head": "仍然困难",
+        "right": [
+          "稳定的长期推理",
+          "真实世界的因果理解",
+          "对不确定性的可靠校准"
+        ]
+      },
+      "notes": "避免“AI 万能”或“AI 无用”两个极端。",
+      "status": "ready",
+      "updated_at": "2026-11-20T00:10:30"
+    },
+    {
+      "id": "sl-7",
+      "section_id": "sec-3",
+      "title": "给大一学生的三条建议",
+      "layout": "flow",
+      "content": {
+        "steps": [
+          "打好数学与编程基础",
+          "亲手做一个端到端项目",
+          "持续阅读论文与开源代码",
+          "关注技术之外的社会影响"
+        ]
+      },
+      "notes": "建议要具体，避免“多读书”这类空话。",
+      "status": "ready",
+      "updated_at": "2026-11-20T00:10:30"
+    },
+    {
+      "id": "sl-8",
+      "section_id": "sec-3",
+      "title": "一句话总结",
+      "layout": "quote",
+      "content": {
+        "quote": "AI 不是突然出现的未来，它是人类两千年来“让机器替我们思考”这一愿望的继续。",
+        "source": "课程结语"
+      },
+      "notes": "收束全篇，留一点余味。",
+      "status": "ready",
+      "updated_at": "2026-11-20T00:10:30"
+    }
+  ],
+  "created_at": "2026-11-20T00:10:30",
+  "updated_at": "2026-11-20T00:10:30"
+}

@@ -4,9 +4,17 @@ import re
 import requests
 from typing import List, Dict, Optional
 from openai import OpenAI
-from config import DEEPSEEK_API_KEY, DEEPSEEK_BASE_URL, DEEPSEEK_MODEL
+from config import DEEPSEEK_API_KEY, DEEPSEEK_BASE_URL, DEEPSEEK_MODEL, OPENAI_DEFAULT_HEADERS
 
-deepseek_client = OpenAI(api_key=DEEPSEEK_API_KEY, base_url=DEEPSEEK_BASE_URL)
+deepseek_client = OpenAI(api_key=DEEPSEEK_API_KEY, base_url=DEEPSEEK_BASE_URL, default_headers=OPENAI_DEFAULT_HEADERS)
+
+# 进度输出钩子：默认打印到控制台；UI 运行时由 agent 替换为事件回调（接收单个字符串）
+_progress_hook = print
+
+
+def _emit(msg):
+    _progress_hook(msg)
+
 
 HAS_DDGS = False
 DDGS = None
@@ -86,28 +94,28 @@ def web_fetch(url: str, max_chars: int = 3000) -> str:
 def research_topic(topic: str, max_sources: int = 3) -> Optional[str]:
     """研究主题：搜索 → 抓取 → LLM摘要 → 返回研究简报"""
     if not HAS_DDGS:
-        print("   ⚠️ 未安装 duckduckgo_search，跳过联网研究")
+        _emit("   ⚠️ 未安装 duckduckgo_search，跳过联网研究")
         return None
 
-    print(f"\n[Web] Searching: {topic[:60]}...")
+    _emit(f"\n[Web] Searching: {topic[:60]}...")
 
     search_results = web_search(topic, max_results=5)
     if not search_results or "error" in search_results[0]:
-        print(f"   Search failed: {search_results[0].get('error', 'unknown') if search_results else 'no results'}")
+        _emit(f"   Search failed: {search_results[0].get('error', 'unknown') if search_results else 'no results'}")
         return None
 
-    print(f"   Found {len(search_results)} pages")
+    _emit(f"   Found {len(search_results)} pages")
 
     sources_text = []
     for i, result in enumerate(search_results[:max_sources]):
         title = result.get('title', '')[:60]
-        print(f"   [{i+1}/{max_sources}] Fetching: {title}...")
+        _emit(f"   [{i+1}/{max_sources}] Fetching: {title}...")
         content = web_fetch(result['url'], max_chars=2500)
         if content and not content.startswith('['):
             sources_text.append(f"--- Source {i+1}: {result['title']}\nURL: {result['url']}\n{content}")
 
     if not sources_text:
-        print("   Failed to fetch any page content")
+        _emit("   Failed to fetch any page content")
         return None
 
     combined = "\n\n".join(sources_text)
@@ -131,9 +139,9 @@ def research_topic(topic: str, max_sources: int = 3) -> Optional[str]:
         model=DEEPSEEK_MODEL,
         messages=[{"role": "user", "content": prompt}],
         temperature=0.3,
-        max_tokens=1000
+        max_tokens=2000
     )
 
     brief = response.choices[0].message.content.strip()
-    print(f"   Research brief ready ({len(brief)} chars)")
+    _emit(f"   Research brief ready ({len(brief)} chars)")
     return brief

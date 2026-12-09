@@ -6,19 +6,29 @@ from datetime import datetime
 from typing import List, Tuple, Optional
 from openai import OpenAI
 from config import (
-    DEEPSEEK_API_KEY, DEEPSEEK_BASE_URL, DEEPSEEK_MODEL, DEEPSEEK_REASONING_EFFORT,
-    PEXELS_API_KEY
+    DEEPSEEK_API_KEY, DEEPSEEK_BASE_URL, DEEPSEEK_MODEL, DEEPSEEK_REASONING_EFFORT, OPENAI_DEFAULT_HEADERS,
+    PEXELS_API_KEY, AI_IMAGE_GEN_ENABLED
 )
 from research import research_topic, web_search, web_fetch, HAS_DDGS
 from images import (
-    search_image_combined, download_image,
-    extract_image_keywords, collect_user_images, image_to_data_uri
+    search_image_combined, search_image_combined_meta, download_image,
+    extract_image_keywords, collect_user_images, image_to_data_uri,
+    generate_ai_image
 )
 
 deepseek_client = OpenAI(
     api_key=DEEPSEEK_API_KEY,
-    base_url=DEEPSEEK_BASE_URL
+    base_url=DEEPSEEK_BASE_URL,
+    default_headers=OPENAI_DEFAULT_HEADERS
 )
+
+# 进度输出钩子：默认打印到控制台；UI 运行时由 agent 替换为事件回调（接收单个字符串）
+_progress_hook = print
+
+
+def _emit(msg):
+    _progress_hook(msg)
+
 
 # Reveal.js CDN（jsdelivr 国内可访问）
 REVEAL_CDN = "https://cdn.jsdelivr.net/npm/reveal.js@5.1.0"
@@ -466,6 +476,65 @@ Reveal.initialize({{
     return document
 
 
+# ---------- 配图：LLM 相关性把关 + AI 文生图兜底 ----------
+def _pick_best_image(section: dict, candidates: List[dict], keyword: str = "") -> Optional[int]:
+    """LLM 把关：候选图按关键词搜得，从中选出最能代表本节主题的一张；均为搜索噪声时返回 None"""
+    alts = [c.get("alt", "").strip() for c in candidates]
+    if not any(alts):
+        return 0  # 无描述信息可判断，取第一张
+    cand_text = "\n".join(f"{i+1}. {a[:120]}" for i, a in enumerate(alts))
+    prompt = f"""你是PPT配图审核员。以下候选图是用关键词"{keyword}"搜索得到的，本节主题是"{section['title']}"（要点：{'；'.join(section['points'][:3])}）。
+
+任务：从候选中选出最能代表本节主题的一张（同属一个主题领域即可算相关，例如讲"反向传播算法"时，"神经网络可视化"属于同一领域，应当选用最贴切的一张）。只有当候选图与关键词、主题都明显无关（属于搜索噪声）时才输出 none。
+
+候选图片（编号 + 图片描述）：
+{cand_text}
+
+只输出一个编号（1-{len(candidates)}）或 none。"""
+    try:
+        response = deepseek_client.chat.completions.create(
+            model=DEEPSEEK_MODEL,
+            messages=[{"role": "user", "content": prompt}],
+            temperature=0,
+            max_tokens=500
+        )
+        text = response.choices[0].message.content.strip().lower()
+    except Exception as e:
+        _emit(f"   ⚠️ 配图把关调用失败: {e}，取第一张")
+        return 0
+    if "none" in text:
+        return None
+    m = re.search(r"\d+", text)
+    if m:
+        idx = int(m.group(0)) - 1
+        if 0 <= idx < len(candidates):
+            return idx
+    return None
+
+
+def _make_ai_image_prompt(section: dict, keywords: List[str]) -> str:
+    """为 AI 文生图构造英文插画提示词（LLM 基于节主题翻译，关键词作参考）"""
+    prompt = f"""将以下PPT小节主题转换为一个英文文生图提示词（扁平矢量插画风格，画面中不要出现任何文字、水印或logo），只输出提示词本身：
+小节标题：{section['title']}
+要点：{'；'.join(section['points'][:2])}
+参考关键词：{', '.join(keywords[:2])}"""
+    try:
+        response = deepseek_client.chat.completions.create(
+            model=DEEPSEEK_MODEL,
+            messages=[{"role": "user", "content": prompt}],
+            temperature=0.3,
+            max_tokens=500
+        )
+        text = response.choices[0].message.content.strip().strip('"')
+        if text:
+            return text + ", minimalist flat vector illustration, no text, no watermark"
+        raise ValueError("empty response")
+    except Exception:
+        if keywords and re.match(r"^[a-zA-Z0-9 ,'\-]+$", keywords[0]):
+            return f"minimalist flat vector illustration about {keywords[0]}, clean background, no text, no watermark"
+        return "minimalist flat vector illustration, abstract technology concept, clean background, no text"
+
+
 # ---------- PPT生成流水线（步骤1+2+3）----------
 def generate_ppt_pipeline(requirement: str, preferences: dict) -> str:
     """完整流水线：联网研究 → 大纲 → 关键词提取 → 配图 → 逐节生成 → 合并"""
@@ -475,11 +544,11 @@ def generate_ppt_pipeline(requirement: str, preferences: dict) -> str:
         research_brief = research_topic(requirement, max_sources=3)
 
     # 步骤1：生成大纲（注入研究简报）
-    print("\n📋 步骤 1/3：正在生成详细大纲...")
+    _emit("\n📋 步骤 1/3：正在生成详细大纲...")
     outline = generate_ppt_outline(requirement, preferences, research_brief)
-    print("=" * 50)
-    print(outline)
-    print("=" * 50)
+    _emit("=" * 50)
+    _emit(outline)
+    _emit("=" * 50)
 
     # 解析大纲
     ppt_title, sections = _parse_outline(outline)
@@ -487,7 +556,7 @@ def generate_ppt_pipeline(requirement: str, preferences: dict) -> str:
         return "错误：无法解析大纲，请重试。"
 
     total_points = sum(len(s["points"]) for s in sections)
-    print(f"\n✅ 解析出 {len(sections)} 个小节，共 {total_points} 个要点（实际帧数由模型自主决定）")
+    _emit(f"\n✅ 解析出 {len(sections)} 个小节，共 {total_points} 个要点（实际帧数由模型自主决定）")
 
     # 收集图片：用户图片 + 自动搜索
     image_source = preferences.get("image_source", "both")
@@ -497,59 +566,75 @@ def generate_ppt_pipeline(requirement: str, preferences: dict) -> str:
     if image_source in ("user", "both"):
         user_images = collect_user_images()
         if user_images:
-            print(f"\n📁 检测到 {len(user_images)} 张用户图片：")
+            _emit(f"\n📁 检测到 {len(user_images)} 张用户图片：")
             for img in user_images:
-                print(f"   - {os.path.basename(img['path'])}: {img['desc']}")
+                _emit(f"   - {os.path.basename(img['path'])}: {img['desc']}")
         elif image_source == "user":
-            print(f"\n📁 user_images/ 目录为空，无用户图片可用")
-            print("   提示：将图片放入 user_images/ 目录，并编辑 descriptions.txt 添加描述")
+            _emit(f"\n📁 user_images/ 目录为空，无用户图片可用")
+            _emit("   提示：将图片放入 user_images/ 目录，并编辑 descriptions.txt 添加描述")
 
     pexels_available = PEXELS_API_KEY and PEXELS_API_KEY != "YOUR_PEXELS_API_KEY"
-    if image_source in ("auto", "both") and pexels_available:
-        print(f"\n🔑 正在为各节提取英文搜索关键词...")
+    if image_source in ("auto", "both") and (pexels_available or AI_IMAGE_GEN_ENABLED):
+        _emit(f"\n🔑 正在为各节提取英文搜索关键词...")
         section_keywords = extract_image_keywords(ppt_title, sections)
 
-        print(f"🖼️  正在搜索配图...")
+        _emit(f"🖼️  正在搜索配图（LLM 相关性把关 + AI 生成兜底）...")
         for i, section in enumerate(sections):
-            keywords = section_keywords.get(str(i), [])
-            if not keywords:
-                keywords = [section['title'][:40]]
+            keywords = section_keywords.get(str(i), []) or [section['title'][:40]]
 
-            found = False
-            for kw in keywords[:3]:
-                urls = search_image_combined(kw, max_results=1)
-                if urls:
-                    local_path = download_image(urls[0], save_dir=".")
+            # 1) 股票库搜索 + LLM 把关
+            chosen = None
+            if pexels_available:
+                for kw in keywords[:3]:
+                    candidates = search_image_combined_meta(kw, max_results=5)
+                    if not candidates:
+                        _emit(f"   [{i+1}/{len(sections)}] {section['title'][:30]}... -> '{kw}' -> 无搜索结果")
+                        continue
+                    idx = _pick_best_image(section, candidates, keyword=kw)
+                    if idx is None:
+                        _emit(f"   [{i+1}/{len(sections)}] {section['title'][:30]}... -> '{kw}' -> 候选图均不相关")
+                        continue
+                    local_path = download_image(candidates[idx]["url"], save_dir=".")
                     if local_path:
-                        section_images[i] = local_path
-                        print(f"   [{i+1}/{len(sections)}] {section['title'][:30]}... -> '{kw}' -> 已下载")
-                        found = True
+                        chosen = local_path
+                        _emit(f"   [{i+1}/{len(sections)}] {section['title'][:30]}... -> '{kw}' -> LLM 选定 {idx+1}/{len(candidates)}")
                         break
+                    _emit(f"   [{i+1}/{len(sections)}] {section['title'][:30]}... -> '{kw}' -> 下载失败，尝试下一个关键词")
 
-            if not found:
-                print(f"   [{i+1}/{len(sections)}] {section['title'][:30]}... -> 未找到相关图片，跳过")
+            # 2) AI 文生图兜底
+            if chosen is None and AI_IMAGE_GEN_ENABLED:
+                ai_prompt = _make_ai_image_prompt(section, keywords)
+                local_path = generate_ai_image(ai_prompt, save_dir=".")
+                if local_path:
+                    chosen = local_path
+                    _emit(f"   [{i+1}/{len(sections)}] {section['title'][:30]}... -> AI 生成插画: '{ai_prompt[:50]}...'")
+
+            if chosen:
+                section_images[i] = chosen
+            else:
+                _emit(f"   [{i+1}/{len(sections)}] {section['title'][:30]}... -> 无合适图片，跳过（宁缺毋滥）")
     elif image_source == "auto" and not pexels_available:
-        print(f"\n⚠️  未配置 Pexels API Key，跳过图片搜索。")
+        _emit(f"\n⚠️  未配置 Pexels API Key，跳过图片搜索。")
 
     # 步骤2：逐节生成（注入研究简报和图片）
-    print(f"\n📝 步骤 2/3：正在逐节生成详细内容...")
+    _emit(f"\n📝 步骤 2/3：正在逐节生成详细内容...")
     sections_html = []
     for i, section in enumerate(sections):
         n_points = len(section["points"])
         has_img = "🖼️" if (i in section_images or user_images) else ""
-        print(f"  生成第 {i+1}/{len(sections)} 节: {section['title']}（{n_points} 个要点）{has_img}...")
+        _emit(f"  生成第 {i+1}/{len(sections)} 节: {section['title']}（{n_points} 个要点）{has_img}...")
         image_path = section_images.get(i)
         html = _generate_section_html(section, preferences, i + 1, len(sections), ppt_title,
                                        image_path, research_brief, user_images)
         sections_html.append(html)
 
     # 步骤3：合并
-    print(f"\n🔗 步骤 3/3：正在合并所有章节...")
+    _emit(f"\n🔗 步骤 3/3：正在合并所有章节...")
     final_html = _merge_sections(
         ppt_title, sections_html, preferences,
         section_titles=[s["title"] for s in sections]
     )
-    print(f"✅ PPT 生成完成！共 {len(sections)} 节。")
+    _emit(f"✅ PPT 生成完成！共 {len(sections)} 节。")
 
     return final_html
 

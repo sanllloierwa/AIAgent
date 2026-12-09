@@ -3,7 +3,7 @@ import os
 from typing import List
 
 # ========== 配置 ==========
-API_KEY = "bWhTXghJr43Ed2Kot9FlcO90wXZsx2sIdnflSlnDKHuqdvOhJw95FK45"          # 替换为你的真实 API Key
+API_KEY = os.getenv("PEXELS_API_KEY", "")   # 从 .env / 环境变量读取，不要写死
 SEARCH_QUERY = "sunset"  # 搜索关键词（建议用英文）
 MAX_RESULTS = 3                          # 下载图片数量
 DOWNLOAD_FOLDER = "pexels_downloads"     # 保存目录

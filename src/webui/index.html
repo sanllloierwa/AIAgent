@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MajorAgent Studio · 分级生成与编辑</title>
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark">M</span>
+    <div class="brand-text"><strong>MajorAgent</strong><small>Studio</small></div>
+  </div>
+  <div class="deck-title-wrap">
+    <input id="deckTitle" class="deck-title" placeholder="未命名演示文稿" disabled>
+    <span id="modeBadge" class="badge hidden"></span>
+  </div>
+  <div class="top-actions">
+    <button id="btnUndo" class="ghost" title="撤销上一步">撤销</button>
+    <button id="btnNew" class="ghost">新建</button>
+    <button id="btnGenerateAll" class="primary" disabled>生成全部</button>
+    <button id="btnExport" class="ghost" disabled>导出 HTML</button>
+  </div>
+</header>
+
+<div id="progress" class="progress hidden">
+  <div id="progressBar" class="progress-bar"></div>
+  <span id="progressText" class="progress-text"></span>
+</div>
+
+<main class="workspace">
+  <aside class="outline panel">
+    <div class="panel-head">
+      <span>大框架</span>
+      <button id="btnAddSection" class="mini" disabled>+ 章节</button>
+    </div>
+    <div id="outlineTree" class="outline-tree">
+      <div class="outline-empty">新建演示文稿后，这里会显示章节与页面。</div>
+    </div>
+    <div class="outline-tip">先出框架，再逐节 / 逐页生成</div>
+  </aside>
+
+  <section class="canvas-wrap">
+    <div class="canvas-toolbar">
+      <span id="selectionInfo" class="selection-info">未选择页面</span>
+      <div class="toolbar-actions">
+        <select id="layoutSelect" class="mini-select" disabled></select>
+        <button id="btnGenerateSlide" class="mini" disabled>生成此页</button>
+        <button id="btnMoveUp" class="mini" disabled>上移</button>
+        <button id="btnMoveDown" class="mini" disabled>下移</button>
+        <button id="btnDeleteSlide" class="mini danger" disabled>删除</button>
+      </div>
+    </div>
+
+    <div id="canvas" class="canvas"></div>
+
+    <div id="emptyState" class="empty-state">
+      <div class="empty-card">
+        <div class="empty-kicker">MajorAgent Studio</div>
+        <h1>先给一个主题，<br>系统先出大框架。</h1>
+        <p>先确定章节与页面标题，再逐页填内容；生成过程中可以随时改字、换版式、用一句话改选中页。</p>
+        <button id="btnStart" class="primary large">新建演示文稿</button>
+        <div class="chips">
+          <button class="chip" data-example="人工智能发展史">人工智能发展史</button>
+          <button class="chip" data-example="气候变化与低碳生活">气候变化与低碳生活</button>
+          <button class="chip" data-example="毕业论文答辩：图神经网络">图神经网络答辩</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="inspector panel">
+    <div class="tabs">
+      <button class="tab active" data-tab="content">内容</button>
+      <button class="tab" data-tab="theme">样板</button>
+      <button class="tab" data-tab="chat">对话</button>
+    </div>
+
+    <div id="tab-content" class="tab-body">
+      <div id="inspectorEmpty" class="muted-box">选中一页后，可在这里改标题、版式与备注。</div>
+      <div id="inspectorForm" class="hidden">
+        <label class="field">页面标题<input id="editTitle" type="text" maxlength="80"></label>
+        <label class="field">版式<select id="editLayout"></select></label>
+        <label class="field">演讲备注<textarea id="editNotes" rows="3" placeholder="给自己看的提示，不显示在页面上"></textarea></label>
+        <div class="row-actions">
+          <button id="btnAddBullet" class="mini">+ 要点</button>
+          <button id="btnRemoveBullet" class="mini">- 最后一条</button>
+        </div>
+        <p class="hint">画布上双击文字可直接改；改完自动保存。</p>
+      </div>
+    </div>
+
+    <div id="tab-theme" class="tab-body hidden">
+      <p class="hint">选择一个样板，或描述你想要的风格。</p>
+      <div id="themeGrid" class="theme-grid"></div>
+      <div class="prompt-box">
+        <input id="themePrompt" type="text" placeholder="例如：深色科技风，蓝色强调">
+        <button id="btnThemePrompt" class="mini primary">生成样板</button>
+      </div>
+      <div id="themeNote" class="hint"></div>
+    </div>
+
+    <div id="tab-chat" class="tab-body hidden">
+      <div id="chatLog" class="chat-log">
+        <div class="chat-msg assistant">选中一页，然后用一句话告诉我要改什么。比如“改成左右两栏”“加一条具体案例”。</div>
+      </div>
+      <div class="chat-input">
+        <input id="chatInput" type="text" placeholder="对选中页说一句话…">
+        <button id="btnChatSend" class="mini primary">发送</button>
+      </div>
+      <div class="chips chat-chips">
+        <button class="chip" data-chat="把这页改成左右两栏">改成两栏</button>
+        <button class="chip" data-chat="加一条：给出一个具体案例">加一条</button>
+        <button class="chip" data-chat="把这页改成时间线">改时间线</button>
+      </div>
+      <p class="hint">当前只修改选中的一页；全局主题可在“样板”里换。</p>
+    </div>
+  </aside>
+</main>
+
+<div id="modal" class="modal hidden">
+  <div class="modal-card" id="modalCard"></div>
+</div>
+<div id="toast" class="toast"></div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

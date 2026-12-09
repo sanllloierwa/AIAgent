@@ -186,10 +186,14 @@ print("6. images.py 函数完整性")
 print("=" * 60)
 
 from images import search_image, search_image_pixabay, download_image, image_to_data_uri
+from images import search_image_meta, search_image_combined_meta, generate_ai_image
 
 check("search_image 可调用", callable(search_image))
 check("search_image_pixabay 可调用", callable(search_image_pixabay))
 check("search_image_combined 可调用", callable(search_image_combined))
+check("search_image_meta 可调用", callable(search_image_meta))
+check("search_image_combined_meta 可调用", callable(search_image_combined_meta))
+check("generate_ai_image 可调用", callable(generate_ai_image))
 check("download_image 可调用", callable(download_image))
 check("extract_image_keywords 可调用", callable(extract_image_keywords))
 check("collect_user_images 可调用", callable(collect_user_images))

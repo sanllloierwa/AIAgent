@@ -21,3 +21,24 @@ Agent Report/
 # OS
 .DS_Store
 Thumbs.db
+
+# 生成项目（PPT/讲义输出、搜索下载图片、AI 生成图）
+*.html
+*.jpeg
+*.jpg
+*.png
+
+# Web UI 源码（上面的 *.html 规则会误伤入口页）
+!src/webui/index.html
+
+# 演示文稿运行时数据
+decks/
+
+# 历史汇报归档（仅本地留存，不入库）
+docs/archive/
+
+# 含个人信息的材料（不入库）
+1、南方科技大学本科生毕业设计（论文）选题申报表.docx
+taskbook_sample.txt
+任务书 示例.pdf
+开题报告 示例.pdf

@@ -1,0 +1,2 @@
+# Optional dependency for MajorAgent Studio's PowerPoint export.
+python-pptx>=1.0.0

@@ -20,16 +20,47 @@ if ($py3) { $candidates += $py3.Source }
 $candidates += "C:\Users\$env:USERNAME\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe"
 
 $python = $null
-foreach ($candidate in $candidates) {
-    if ($candidate -and (Test-Path $candidate)) {
-        $python = $candidate
-        break
+$firstExisting = $null
+$hasPptx = $false
+
+# An explicit DECK_PYTHON always wins. Otherwise prefer an interpreter that can
+# already import python-pptx so the new PPTX export works out of the box; fall
+# back to the first available interpreter when none has it.
+if ($env:DECK_PYTHON -and (Test-Path $env:DECK_PYTHON)) {
+    $python = $env:DECK_PYTHON
+    try {
+        & $python -c "import pptx" *> $null
+        if ($LASTEXITCODE -eq 0) { $hasPptx = $true }
+    } catch {
+        # The warning below will explain the missing optional dependency.
     }
 }
+if (-not $python) {
+    foreach ($candidate in $candidates) {
+        if (-not $candidate -or -not (Test-Path $candidate)) { continue }
+        if (-not $firstExisting) { $firstExisting = $candidate }
+        try {
+            & $candidate -c "import pptx" *> $null
+            if ($LASTEXITCODE -eq 0) {
+                $python = $candidate
+                $hasPptx = $true
+                break
+            }
+        } catch {
+            # Ignore broken or non-Python candidates and keep looking.
+        }
+    }
+}
+if (-not $python) { $python = $firstExisting }
 
 if (-not $python) {
     Write-Error "Python not found. Install Python 3.9+ or set DECK_PYTHON to python.exe."
 }
 
-Write-Host "Using Python: $python"
+if ($hasPptx) {
+    Write-Host "Using Python (PPTX export ready): $python"
+} else {
+    Write-Host "Using Python: $python"
+    Write-Host "python-pptx not found; HTML export works, but PPTX export needs: python -m pip install python-pptx"
+}
 & $python (Join-Path $root "src\webapp.py")

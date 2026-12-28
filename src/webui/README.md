@@ -7,13 +7,18 @@
 3. **随时手动改**：画布上双击文字直接改，右侧改标题/版式/备注；
 4. **一句话改选中页**：对话面板里输入“改成左右两栏”“加一条案例”等指令；
 5. **样板生成与切换**：内置 6 套样板，也可用一句风格描述生成自定义配色；
-6. **导出**：把当前 deck 导出为独立的 Reveal.js HTML。
+6. **导出**：把当前 deck 导出为独立的 Reveal.js HTML，或导出为可编辑的 PowerPoint（`.pptx`）。
 
 ## 运行
 
-项目只依赖 Python 标准库（LLM 调用使用 `urllib`），无需安装 FastAPI / Gradio：
+核心 Studio 只依赖 Python 标准库（LLM 调用使用 `urllib`），无需安装 FastAPI / Gradio；**PPTX 导出额外需要 `python-pptx`**：
 
 ```powershell
+# 首次启用 PPTX 导出时安装一次（若当前 Python 还没有）
+python -m pip install python-pptx
+# 或使用项目里的依赖清单
+python -m pip install -r requirements-pptx.txt
+
 # 默认：调用 .env 里的 DeepSeek
 python src/webapp.py
 
@@ -42,7 +47,7 @@ http://127.0.0.1:7861
 | `DECK_PORT` | `7861` | 端口 |
 | `DECK_MOCK` | `0` | `1` 时强制离线兜底，便于演示/答辩 |
 
-> 如果 `python` 不在 PATH，可使用项目原有的 Python 解释器；本项目不依赖第三方包。
+> 如果 `python` 不在 PATH，可使用项目原有的 Python 解释器。没有安装 `python-pptx` 时，除 PPTX 导出外的功能仍可正常使用；点击“导出 PPTX”会提示安装依赖。
 
 ## 使用流程
 
@@ -55,7 +60,7 @@ http://127.0.0.1:7861
    - 右侧“内容”改标题、版式、备注；
    - 右侧“对话”对选中页说一句话；
 6. 右侧“样板”切全局主题，或输入风格描述生成自定义样板；
-7. 顶部“导出 HTML”下载可直接演示的文件。
+7. 顶部“导出 HTML”下载可直接演示的文件；“导出 PPTX”下载可在 PowerPoint / WPS 中继续编辑的 `.pptx`。
 
 ## 数据与文件
 
@@ -81,10 +86,11 @@ http://127.0.0.1:7861
 | `POST` | `/api/templates/from-prompt` | 从风格描述生成样板 |
 | `GET` | `/api/templates/{id}/sample` | 3 页样板预览 |
 | `GET` | `/api/decks/{id}/export` | 导出 Reveal.js HTML |
+| `GET` | `/api/decks/{id}/export.pptx` | 导出可编辑 PowerPoint（依赖 `python-pptx`） |
 
 ## 当前边界
 
-- 本版只做 **HTML 导出**，PPTX/PDF 导出是下一步；
+- 本版支持 **HTML 与 PPTX 导出**；PPTX 导出会按当前 9 种版式写入原生文本、形状和表格，图文版式目前仍输出配图占位框；PDF 导出未做；
 - 本版不做参考图上传/视觉模型归纳，样板以“内置 + 文本描述”为主；
 - 生成是**逐页顺序**执行，保证进度可见；后续可加页级并发与断点恢复；
 - 没有登录与多用户隔离，定位是本地单用户原型。
@@ -100,4 +106,4 @@ http://127.0.0.1:7861
 - 样板面板 = 样板生成；
 - JSON deck = Slide IR 的最小可用版本。
 
-下一步优先补：PPTX 导出、参考图样板归纳、页级并发、版本历史与断点恢复。
+下一步优先补：PDF 导出、参考图样板归纳、页级并发、版本历史与断点恢复。

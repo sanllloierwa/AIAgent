@@ -9,6 +9,7 @@ Open http://127.0.0.1:7861
 """
 from __future__ import annotations
 
+import importlib.util
 import json
 import mimetypes
 import os
@@ -171,9 +172,10 @@ class Handler(BaseHTTPRequestHandler):
         if attachment:
             # HTTP headers must be latin-1; expose the Chinese filename via RFC 5987.
             encoded = quote(attachment, safe="")
+            fallback = "deck" + (Path(attachment).suffix or "")
             self.send_header(
                 "Content-Disposition",
-                f"attachment; filename=\"deck.html\"; filename*=UTF-8''{encoded}",
+                f"attachment; filename=\"{fallback}\"; filename*=UTF-8''{encoded}",
             )
         if extra:
             for k, v in extra.items():
@@ -237,7 +239,9 @@ class Handler(BaseHTTPRequestHandler):
                 self._file(target)
                 return
             if path == "/api/health":
-                self._json({"ok": True, "mock": engine.is_mock(), "llm": engine.has_api_key()})
+                self._json({"ok": True, "mock": engine.is_mock(),
+                            "llm": engine.has_api_key(),
+                            "pptx": importlib.util.find_spec("pptx") is not None})
                 return
             if path == "/api/templates":
                 themes = []
@@ -272,6 +276,25 @@ class Handler(BaseHTTPRequestHandler):
                 safe = re.sub(r"[^\w\u4e00-\u9fff-]+", "_", deck.get("title", "deck"))[:40]
                 self._send(200, html_doc.encode("utf-8"), "text/html; charset=utf-8",
                            attachment=f"{safe or 'deck'}.html")
+                return
+
+            m = re.fullmatch(r"/api/decks/([A-Za-z0-9_-]+)/export\.pptx", path)
+            if m:
+                deck = load_deck(m.group(1))
+                if importlib.util.find_spec("pptx") is None:
+                    self._error(500, "PPTX 导出需要 python-pptx：请先执行 pip install python-pptx")
+                    return
+                # Import lazily: the rest of Studio still runs with the stdlib only.
+                import deck_render_pptx  # noqa: PLC0415
+
+                data = deck_render_pptx.render_pptx(deck)
+                safe = re.sub(r"[^\w\u4e00-\u9fff-]+", "_", deck.get("title", "deck"))[:40]
+                self._send(
+                    200,
+                    data,
+                    "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+                    attachment=f"{safe or 'deck'}.pptx",
+                )
                 return
 
             self._error(404, "not found")

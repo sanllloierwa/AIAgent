@@ -69,7 +69,7 @@ async function boot() {
 
 function cacheEls() {
   const ids = [
-    "deckTitle", "modeBadge", "btnUndo", "btnNew", "btnGenerateAll", "btnExport",
+    "deckTitle", "modeBadge", "btnUndo", "btnNew", "btnGenerateAll", "btnExport", "btnExportPptx",
     "progress", "progressBar", "progressText", "btnAddSection", "outlineTree",
     "selectionInfo", "layoutSelect", "btnGenerateSlide", "btnMoveUp", "btnMoveDown",
     "btnDeleteSlide", "canvas", "emptyState", "btnStart", "inspectorEmpty",
@@ -377,6 +377,7 @@ function updateToolbar() {
   els.layoutSelect.disabled = !has || state.busy;
   els.btnGenerateAll.disabled = !state.deck || state.busy;
   els.btnExport.disabled = !state.deck || state.busy;
+  els.btnExportPptx.disabled = !state.deck || state.busy;
   els.btnAddSection.disabled = !state.deck || state.busy;
   els.btnUndo.disabled = !state.history.length || state.busy;
   els.btnNew.disabled = state.busy;
@@ -788,6 +789,43 @@ function openNewModal() {
   });
 }
 
+async function exportPptx() {
+  if (!state.deck || state.busy) return;
+  state.busy = true;
+  updateToolbar();
+  try {
+    const res = await fetch(`/api/decks/${state.deck.id}/export.pptx`);
+    if (!res.ok) {
+      let message = `导出失败 (${res.status})`;
+      try {
+        const data = await res.json();
+        if (data.error) message = data.error;
+      } catch (err) {
+        // keep the HTTP status as the fallback message
+      }
+      throw new Error(message);
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    const safeTitle = (state.deck.title || "演示文稿")
+      .replace(/[\\/:*?"<>|]+/g, "_")
+      .slice(0, 40) || "演示文稿";
+    link.href = url;
+    link.download = `${safeTitle}.pptx`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast("PPTX 已导出");
+  } catch (err) {
+    toast(err.message || "PPTX 导出失败");
+  } finally {
+    state.busy = false;
+    updateToolbar();
+  }
+}
+
 /* ----------------------------- events ----------------------------- */
 function bindStaticEvents() {
   els.btnStart.addEventListener("click", openNewModal);
@@ -796,6 +834,7 @@ function bindStaticEvents() {
   els.btnExport.addEventListener("click", () => {
     if (state.deck) window.location.href = `/api/decks/${state.deck.id}/export`;
   });
+  els.btnExportPptx.addEventListener("click", exportPptx);
   els.btnUndo.addEventListener("click", undo);
   els.btnAddSection.addEventListener("click", addSection);
 

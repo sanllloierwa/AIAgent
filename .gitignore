@@ -42,3 +42,7 @@ docs/archive/
 taskbook_sample.txt
 任务书 示例.pdf
 开题报告 示例.pdf
+
+# 本机演示稿备份与临时审计文件（不入库）
+scripts/backups/
+scripts/_*.txt
